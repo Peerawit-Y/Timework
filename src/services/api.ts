@@ -12,6 +12,7 @@ interface LocalUserRecord {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl?: string;
   password: string;
 }
 
@@ -58,6 +59,7 @@ export async function getInitialSession(): Promise<Session | null> {
         email: u.email || '',
         displayName:
           (u.user_metadata?.display_name as string) || (u.email || '').split('@')[0],
+        avatarUrl: (u.user_metadata?.avatar_url as string) || undefined,
       },
     };
   }
@@ -153,6 +155,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
         email: u.email || cleanEmail,
         displayName:
           (u.user_metadata?.display_name as string) || cleanEmail.split('@')[0],
+        avatarUrl: (u.user_metadata?.avatar_url as string) || undefined,
       },
     };
     const userData = await fetchUserData(session);
@@ -167,7 +170,12 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
 
   const session: Session = {
     mode: 'local',
-    user: { id: found.id, email: found.email, displayName: found.displayName },
+    user: {
+      id: found.id,
+      email: found.email,
+      displayName: found.displayName,
+      avatarUrl: found.avatarUrl,
+    },
   };
   localStorage.setItem(KEYS.SESSION, JSON.stringify(session));
   const userData = getLocalUserData(found.id);
@@ -316,4 +324,69 @@ export async function persistDeleteLog(session: Session, id: string): Promise<vo
     ...data,
     logs: data.logs.filter((l) => l.id !== id),
   });
+}
+
+export async function updateUserProfile(
+  session: Session,
+  displayName: string,
+  avatarUrl?: string
+): Promise<Session> {
+  const cleanName = displayName.trim();
+  if (!cleanName) throw new Error('กรุณากรอกชื่อที่แสดง');
+
+  const nextAvatar = avatarUrl || '';
+
+  if (session.mode === 'supabase' && supabase) {
+    const { error } = await supabase.auth.updateUser({
+      data: { display_name: cleanName, avatar_url: nextAvatar },
+    });
+    if (error) throw new Error(error.message);
+    return {
+      ...session,
+      user: {
+        ...session.user,
+        displayName: cleanName,
+        avatarUrl: nextAvatar || undefined,
+      },
+    };
+  }
+
+  const users = getLocalUsers();
+  const updated = users.map((u) =>
+    u.id === session.user.id
+      ? { ...u, displayName: cleanName, avatarUrl: nextAvatar || undefined }
+      : u
+  );
+  saveLocalUsers(updated);
+  const nextSession: Session = {
+    ...session,
+    user: {
+      ...session.user,
+      displayName: cleanName,
+      avatarUrl: nextAvatar || undefined,
+    },
+  };
+  localStorage.setItem(KEYS.SESSION, JSON.stringify(nextSession));
+  return nextSession;
+}
+
+export async function updateUserPassword(
+  session: Session,
+  newPassword: string
+): Promise<void> {
+  if (newPassword.length < 6) {
+    throw new Error('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+  }
+
+  if (session.mode === 'supabase' && supabase) {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const users = getLocalUsers();
+  const updated = users.map((u) =>
+    u.id === session.user.id ? { ...u, password: newPassword } : u
+  );
+  saveLocalUsers(updated);
 }

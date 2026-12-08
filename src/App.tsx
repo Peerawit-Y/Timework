@@ -15,6 +15,7 @@ import {
   Percent,
   CalendarDays,
   Smartphone,
+  User,
 } from 'lucide-react';
 import { DEFAULT_SETTINGS, SalarySettings, Session, WorkLog } from './types';
 import {
@@ -36,6 +37,7 @@ import {
 } from './utils/salary';
 import { AuthScreen } from './components/AuthScreen';
 import { SettingsModal } from './components/SettingsModal';
+import { ProfileModal } from './components/ProfileModal';
 
 function getTodayStr(): string {
   const now = new Date();
@@ -103,6 +105,8 @@ export default function App() {
   const [loadingData, setLoadingData] = useState(false);
   const [syncError, setSyncError] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   // Month filter
   const [selectedMonth, setSelectedMonth] = useState(() => getMonthKey(getTodayStr()));
@@ -326,9 +330,36 @@ export default function App() {
       {/* Top Bar */}
       <header className="topbar">
         <div className="topbar-left">
-          <div className="brand-mark">
-            <Clock size={20} />
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            title="ตั้งค่าโปรไฟล์"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: '50%',
+              padding: 0,
+              border: '2px solid var(--border)',
+              background: session.user.avatarUrl ? 'transparent' : 'var(--primary)',
+              color: '#fff',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            {session.user.avatarUrl ? (
+              <img
+                src={session.user.avatarUrl}
+                alt={session.user.displayName}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              <Clock size={20} />
+            )}
+          </button>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>TimeWork</h1>
@@ -351,12 +382,127 @@ export default function App() {
         </div>
 
         <div className="topbar-actions">
+          {installPrompt && (
+            <button className="btn btn-primary" onClick={handleInstallApp}>
+              <Smartphone size={15} />
+              ติดตั้งแอป
+            </button>
+          )}
+
+          <div className="menu-wrap">
+            <button
+              type="button"
+              onClick={() => setShowMenu((v) => !v)}
+              title={session.user.displayName}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: '50%',
+                padding: 0,
+                border: '2px solid var(--border)',
+                background: session.user.avatarUrl ? 'transparent' : 'var(--surface)',
+                color: 'var(--text)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                cursor: 'pointer',
+              }}
+            >
+              {session.user.avatarUrl ? (
+                <img
+                  src={session.user.avatarUrl}
+                  alt={session.user.displayName}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                />
+              ) : (
+                <User size={18} />
+              )}
+            </button>
+
+            {showMenu && (
+              <>
+                <div
+                  style={{ position: 'fixed', inset: 0, zIndex: 35 }}
+                  onClick={() => setShowMenu(false)}
+                />
+                <div className="menu-dropdown">
+                  <button
+                    className="menu-item"
+                    onClick={() => {
+                      setShowMenu(false);
+                      setShowProfile(true);
+                    }}
+                  >
+                    <User size={15} />
+                    ตั้งค่าโปรไฟล์
+                  </button>
+                  <button
+                    className="menu-item"
+                    onClick={() => {
+                      setShowMenu(false);
+                      setShowSettings(true);
+                    }}
+                  >
+                    <Settings size={15} />
+                    ตั้งค่าค่าจ้าง & หัก %
+                  </button>
+                  <button
+                    className="menu-item"
+                    disabled={filteredLogs.length === 0}
+                    onClick={() => {
+                      setShowMenu(false);
+                      exportLogsToCSV(filteredLogs, settings, selectedMonth);
+                    }}
+                  >
+                    <Download size={15} />
+                    ส่งออก CSV
+                  </button>
+                  <div className="menu-divider" />
+                  <button
+                    className="menu-item danger"
+                    onClick={() => {
+                      setShowMenu(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut size={15} />
+                    ออกจากระบบ
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {syncError && <div className="alert alert-error">{syncError}</div>}
+
+      {/* Month Filter Bar */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          marginBottom: 14,
+        }}
+      >
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-muted)' }}>
+          สรุปประจำเดือน
+        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div
             className="card"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              padding: '4px 6px',
+              padding: '3px 6px',
               borderRadius: 10,
               gap: 4,
             }}
@@ -387,41 +533,15 @@ export default function App() {
 
           <button
             className="btn btn-secondary"
+            style={{ padding: '9px 11px' }}
             onClick={handleRefresh}
             disabled={loadingData}
             title="ซิงค์ข้อมูล"
           >
             <RefreshCw size={15} className={loadingData ? 'spin' : ''} />
           </button>
-
-          {installPrompt && (
-            <button className="btn btn-primary" onClick={handleInstallApp}>
-              <Smartphone size={15} />
-              ติดตั้งแอป
-            </button>
-          )}
-
-          <button className="btn btn-secondary" onClick={() => setShowSettings(true)}>
-            <Settings size={15} />
-            ตั้งค่าค่าจ้าง
-          </button>
-
-          <button
-            className="btn btn-secondary"
-            onClick={() => exportLogsToCSV(filteredLogs, settings, selectedMonth)}
-            disabled={filteredLogs.length === 0}
-          >
-            <Download size={15} />
-            CSV
-          </button>
-
-          <button className="btn btn-ghost" onClick={handleLogout} title="ออกจากระบบ">
-            <LogOut size={16} />
-          </button>
         </div>
-      </header>
-
-      {syncError && <div className="alert alert-error">{syncError}</div>}
+      </div>
 
       {/* Summary Cards */}
       <section className="summary-grid">
@@ -815,6 +935,14 @@ export default function App() {
           settings={settings}
           onSave={handleSaveSettings}
           onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {showProfile && (
+        <ProfileModal
+          session={session}
+          onUpdated={(next) => setSession(next)}
+          onClose={() => setShowProfile(false)}
         />
       )}
     </div>
