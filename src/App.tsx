@@ -76,11 +76,75 @@ function shiftMonth(monthKey: string, delta: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-const TIME_OPTIONS: string[] = Array.from({ length: 24 * 4 }, (_, i) => {
-  const h = String(Math.floor(i / 4)).padStart(2, '0');
-  const m = String((i % 4) * 15).padStart(2, '0');
-  return `${h}:${m}`;
-});
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+const MINUTE_OPTIONS = ['00', '15', '30', '45'];
+
+function TimePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const [h = '09', m = '00'] = (value || '09:00').split(':');
+  return (
+    <div
+      className="input tabular"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 6px',
+        gap: 2,
+      }}
+    >
+      <select
+        aria-label="ชั่วโมง"
+        value={h}
+        onChange={(e) => onChange(`${e.target.value}:${m}`)}
+        style={{
+          flex: 1,
+          border: 'none',
+          background: 'transparent',
+          fontSize: 'inherit',
+          color: 'inherit',
+          padding: '8px 2px',
+          outline: 'none',
+          textAlign: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        {HOUR_OPTIONS.map((hr) => (
+          <option key={hr} value={hr}>
+            {hr}
+          </option>
+        ))}
+      </select>
+      <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>:</span>
+      <select
+        aria-label="นาที"
+        value={MINUTE_OPTIONS.includes(m) ? m : '00'}
+        onChange={(e) => onChange(`${h}:${e.target.value}`)}
+        style={{
+          flex: 1,
+          border: 'none',
+          background: 'transparent',
+          fontSize: 'inherit',
+          color: 'inherit',
+          padding: '8px 2px',
+          outline: 'none',
+          textAlign: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        {MINUTE_OPTIONS.map((min) => (
+          <option key={min} value={min}>
+            {min}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -1003,38 +1067,12 @@ export default function App() {
                   />
                 </div>
                 <div className="log-field-start">
-                  <label className="label">เข้างาน</label>
-                  <select
-                    className="input tabular"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                  >
-                    {!TIME_OPTIONS.includes(startTime) && (
-                      <option value={startTime}>{startTime} น.</option>
-                    )}
-                    {TIME_OPTIONS.map((t) => (
-                      <option key={t} value={t}>
-                        {t} น.
-                      </option>
-                    ))}
-                  </select>
+                  <label className="label">เข้างาน (ชม. : นาที)</label>
+                  <TimePicker value={startTime} onChange={setStartTime} />
                 </div>
                 <div className="log-field-end">
-                  <label className="label">เลิกงาน</label>
-                  <select
-                    className="input tabular"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                  >
-                    {!TIME_OPTIONS.includes(endTime) && (
-                      <option value={endTime}>{endTime} น.</option>
-                    )}
-                    {TIME_OPTIONS.map((t) => (
-                      <option key={t} value={t}>
-                        {t} น.
-                      </option>
-                    ))}
-                  </select>
+                  <label className="label">เลิกงาน (ชม. : นาที)</label>
+                  <TimePicker value={endTime} onChange={setEndTime} />
                 </div>
                 <div className="log-field-break">
                   <label className="label">พัก</label>
