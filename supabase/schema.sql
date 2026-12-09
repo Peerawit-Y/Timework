@@ -24,6 +24,7 @@ create table if not exists public.work_logs (
   hours numeric not null default 0,
   ot_hours numeric not null default 0,
   extra_pay numeric not null default 0,
+  is_double_pay boolean not null default false,
   note text not null default '',
   created_at timestamptz not null default now()
 );

@@ -225,6 +225,7 @@ export async function fetchUserData(
       hours: Number(row.hours) || 0,
       otHours: Number(row.ot_hours) || 0,
       extraPay: Number(row.extra_pay) || 0,
+      isDoublePay: Boolean(row.is_double_pay),
       note: String(row.note || ''),
       createdAt: String(row.created_at || ''),
     }));
@@ -270,6 +271,7 @@ export async function persistAddLog(session: Session, log: WorkLog): Promise<voi
       hours: log.hours,
       ot_hours: log.otHours,
       extra_pay: log.extraPay || 0,
+      is_double_pay: Boolean(log.isDoublePay),
       note: log.note,
       created_at: log.createdAt,
     });
@@ -293,6 +295,7 @@ export async function persistUpdateLog(session: Session, log: WorkLog): Promise<
         hours: log.hours,
         ot_hours: log.otHours,
         extra_pay: log.extraPay || 0,
+        is_double_pay: Boolean(log.isDoublePay),
         note: log.note,
       })
       .eq('id', log.id)

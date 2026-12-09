@@ -1,10 +1,23 @@
 import React, { useRef, useState } from 'react';
-import { X, Save, User, Lock, CheckCircle2, AlertCircle, Camera, Trash2 } from 'lucide-react';
+import {
+  X,
+  Save,
+  User,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  Camera,
+  Trash2,
+  Palette,
+} from 'lucide-react';
 import { Session } from '../types';
 import { updateUserPassword, updateUserProfile } from '../services/api';
+import { APP_THEMES, ThemeId } from './ThemeShopModal';
 
 interface ProfileModalProps {
   session: Session;
+  theme: ThemeId;
+  onOpenThemeShop: () => void;
   onUpdated: (nextSession: Session) => void;
   onClose: () => void;
 }
@@ -40,6 +53,8 @@ function resizeImageToDataUrl(file: File, size = 160): Promise<string> {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   session,
+  theme,
+  onOpenThemeShop,
   onUpdated,
   onClose,
 }) => {
@@ -251,6 +266,40 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </button>
           </div>
         </form>
+
+        {/* Theme Shop Entry (LINE-style) */}
+        <div
+          style={{
+            marginTop: 22,
+            paddingTop: 18,
+            borderTop: '1px solid var(--border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Palette size={15} />
+              ธีมของฉัน
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+              กำลังใช้: {APP_THEMES.find((t) => t.id === theme)?.name || 'ภูเขาเขียว'}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ padding: '8px 14px', fontSize: 13 }}
+            onClick={() => {
+              onClose();
+              onOpenThemeShop();
+            }}
+          >
+            เปลี่ยนธีม ({APP_THEMES.length})
+          </button>
+        </div>
 
         <form
           onSubmit={handleChangePassword}

@@ -25,6 +25,7 @@ export interface WorkLog {
   hours: number; // regular hours
   otHours: number; // OT hours
   extraPay: number; // งานพิเศษ / เงินพิเศษ (บาท)
+  isDoublePay?: boolean; // 2 แรง (×2)
   note: string;
   createdAt: string;
 }

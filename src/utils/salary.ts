@@ -64,9 +64,10 @@ export function calculateLogPay(log: WorkLog, settings: SalarySettings): {
   const stdHours = Math.max(1, settings.standardHoursPerDay || 8);
   const otMult = Math.max(0, settings.otMultiplier || 1.5);
   const extraPay = Math.max(0, Number(log.extraPay) || 0);
+  const dayMult = log.isDoublePay ? 2 : 1;
 
   if (settings.payMode === 'daily') {
-    const basePay = settings.dailyRate;
+    const basePay = settings.dailyRate * dayMult;
     const hourlyEquiv = settings.dailyRate / stdHours;
     const otPay = log.otHours * hourlyEquiv * otMult;
     return {
@@ -77,7 +78,7 @@ export function calculateLogPay(log: WorkLog, settings: SalarySettings): {
     };
   }
 
-  const basePay = log.hours * settings.hourlyRate;
+  const basePay = log.hours * settings.hourlyRate * dayMult;
   const otPay = log.otHours * settings.hourlyRate * otMult;
   return {
     basePay,
@@ -154,6 +155,7 @@ export function exportLogsToCSV(
     'พัก (นาที)',
     'ชั่วโมงปกติ',
     'ชั่วโมง OT',
+    '2 แรง',
     'ค่าจ้างปกติ (บาท)',
     'ค่า OT (บาท)',
     'เงินพิเศษ (บาท)',
@@ -170,6 +172,7 @@ export function exportLogsToCSV(
       String(log.breakMinutes),
       String(log.hours),
       String(log.otHours),
+      log.isDoublePay ? '2 แรง' : '-',
       pay.basePay.toFixed(2),
       pay.otPay.toFixed(2),
       pay.extraPay.toFixed(2),
